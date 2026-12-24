@@ -26,4 +26,8 @@ router.get('/users', requireAuth, requireRole('admin'), users.list);
 router.post('/users', requireAuth, requireRole('admin'), users.create);
 router.get('/engineers', requireAuth, requireRole('admin', 'manager'), users.engineers);
 
+router.patch('/tickets/:id/assign', requireAuth, staff, tickets.assign);
+router.patch('/tickets/:id/status', requireAuth, tickets.changeStatus);
+router.post('/tickets/:id/comments', requireAuth, tickets.addComment);
+
 export default router;

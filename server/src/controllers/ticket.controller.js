@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import * as ticketService from '../services/ticket.service.js';
+import * as workflow from '../services/workflow.service.js';
+
 
 const id = z.coerce.number().int().positive().max(2147483647);
 const priority = z.enum(['critical', 'high', 'medium', 'low']);
@@ -40,4 +42,34 @@ export async function create(req, res) {
   const data = createSchema.parse(req.body);
   const ticket = await ticketService.createTicket(data, req.user.id);
   res.status(201).json({ ticket });
+}
+
+const assignSchema = z.object({ engineerId: id });
+const statusSchema = z.object({
+  status: z.enum(['in_progress', 'resolved', 'closed', 'open', 'assigned']),
+  note: z.string().trim().max(2000).optional(),
+});
+const commentSchema = z.object({ body: z.string().trim().min(1).max(2000) });
+
+export async function assign(req, res) {
+  const { engineerId } = assignSchema.parse(req.body);
+  const ticket = await workflow.assignTicket(id.parse(req.params.id), engineerId, req.user);
+  res.json({ ticket });
+}
+
+export async function changeStatus(req, res) {
+  const data = statusSchema.parse(req.body);
+  const ticket = await workflow.changeStatus(id.parse(req.params.id), data, req.user);
+  res.json({ ticket });
+}
+
+export async function addComment(req, res) {
+  const { body } = commentSchema.parse(req.body);
+  const ticket = await ticketService.findTicket(id.parse(req.params.id));
+  if (!ticket) return res.status(404).json({ error: 'Ticket not found' });
+  if (req.user.role === 'engineer' && ticket.assignee_id !== req.user.id) {
+    return res.status(403).json({ error: 'Not allowed' });
+  }
+  const comment = await ticketService.addComment(ticket.id, req.user.id, body);
+  res.status(201).json({ comment });
 }
