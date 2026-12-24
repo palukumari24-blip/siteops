@@ -1,0 +1,1 @@
+export const DEADLINE_HOURS = { critical: 4, high: 8, medium: 24, low: 72 };
