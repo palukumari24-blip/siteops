@@ -75,3 +75,11 @@ export async function createTicket({ siteId, title, description, priority }, use
   );
   return rows[0];
 }
+
+export async function addComment(ticketId, userId, body) {
+  const { rows } = await pool.query(
+    'INSERT INTO comments (ticket_id, user_id, body) VALUES ($1,$2,$3) RETURNING *',
+    [ticketId, userId, body]
+  );
+  return rows[0];
+}
